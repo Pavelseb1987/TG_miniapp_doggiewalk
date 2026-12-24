@@ -6,7 +6,6 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
-    <!-- Подключаем русскую локаль -->
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/ru.global.min.js'></script>
     <style>
         body { background-color: #17212b; color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -36,6 +35,11 @@
                 style="background-color: var(--tg-theme-button-color, #5288c1);">
             Я погулял!
         </button>
+        
+        <!-- Кнопка Закрыть -->
+        <button onclick="tg.close()" class="mt-2 w-full py-2 font-medium text-red-400/80 hover:text-red-400 active:scale-[0.98] transition-all">
+            Закрыть
+        </button>
     </div>
 
     <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -55,7 +59,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
                 locale: 'ru',
-                firstDay: 1, // Понедельник
+                firstDay: 1,
                 titleFormat: { year: 'numeric', month: 'long' },
                 initialView: 'dayGridMonth',
                 events: '/walks',
@@ -72,9 +76,10 @@
             const events = calendar.getEvents().filter(e => e.startStr === dateStr);
             const list = document.getElementById('modal-list');
             
-            // Форматируем дату в ДД месяц ГГГГ
+            // Форматирование даты: ДД месяц ГГГГ
             const d = new Date(dateStr + 'T00:00:00');
-            const dateFormatted = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            const dateFormatted = d.toLocaleDateString('ru-RU', options).replace('Г.', 'г.').replace('Г', 'г');
             
             list.innerHTML = events.length ? '' : '<p class="text-center opacity-50">Прогулок не было</p>';
             events.forEach(e => {
