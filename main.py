@@ -4,13 +4,15 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from contextlib import asynccontextmanager
 
+# Настройка часового пояса (Москва, UTC+3)
+MSK = datetime.timezone(datetime.timedelta(hours=3))
+
 def get_db():
     return sqlite3.connect("walks.db")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db = get_db()
-    # Добавили ID для удаления
     db.execute("""CREATE TABLE IF NOT EXISTS walks (
         id INTEGER PRIMARY KEY AUTOINCREMENT, 
         user_id TEXT, 
@@ -30,10 +32,27 @@ async def root():
 @app.post("/checkin")
 async def check_in(request: Request):
     data = await request.json()
+    user_id = str(data["user_id"])
+    now = datetime.datetime.now(MSK)
+    today_str = now.strftime("%Y-%m-%d")
+    is_morning = now.hour < 14
+    
     db = get_db()
-    # Сохраняем ID и имя
+    # Получаем все отметки пользователя за сегодня
+    rows = db.execute("SELECT walk_time FROM walks WHERE user_id = ? AND date(walk_time) = ?", 
+                      (user_id, today_str)).fetchall()
+    
+    # Логика проверки
+    for r in rows:
+        t = datetime.datetime.fromisoformat(r[0])
+        already_morning = t.hour < 14
+        if is_morning and already_morning:
+            return {"status": "error", "message": "Утренняя отметка уже есть!"}
+        if not is_morning and not already_morning:
+            return {"status": "error", "message": "Вечерняя отметка уже есть!"}
+
     db.execute("INSERT INTO walks (user_id, user_name, walk_time) VALUES (?, ?, ?)", 
-               (str(data["user_id"]), data["user_name"], datetime.datetime.now().isoformat()))
+               (user_id, data["user_name"], now.isoformat()))
     db.commit()
     db.close()
     return {"status": "ok"}
@@ -43,13 +62,16 @@ async def get_walks():
     db = get_db()
     rows = db.execute("SELECT id, user_id, user_name, walk_time FROM walks").fetchall()
     db.close()
-    # Возвращаем полные данные для календаря
-    events = [{
-        "id": r[0],
-        "title": f"{r[2]} ({r[3][11:16]})", # Имя + Время (чч:мм)
-        "start": r[3][:10],
-        "extendedProps": {"user_id": r[1]} # Сохраняем ID автора
-    } for r in rows]
+    events = []
+    for r in rows:
+        # Парсим время и переводим в МСК
+        dt = datetime.datetime.fromisoformat(r[3]).astimezone(MSK)
+        events.append({
+            "id": r[0],
+            "title": f"{r[2]} {dt.strftime('%H:%M')}", 
+            "start": dt.strftime("%Y-%m-%d"),
+            "extendedProps": {"user_id": r[1]}
+        })
     return events
 
 @app.post("/delete-walk")

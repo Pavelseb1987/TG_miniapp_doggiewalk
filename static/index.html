@@ -70,7 +70,8 @@
                 initialView: 'dayGridMonth',
                 events: '/walks',
                 height: 380,
-                dayMaxEvents: true,
+                dayMaxEvents: false, // ВЫКЛЮЧАЕМ сжатие событий
+                eventDisplay: 'block', // Вывод события блоком, а не точкой
                 dateClick: function(info) { showDayDetails(info.dateStr); }
             });
             calendar.render();
@@ -102,9 +103,15 @@
                 method: 'POST', 
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({user_id: user.id, user_name: user.first_name}) 
-            }).then(() => {
-                calendar.refetchEvents();
-                tg.HapticFeedback.notificationOccurred('success');
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "error") {
+                    alert(data.message); // Вывод ошибки пользователю
+                } else {
+                    calendar.refetchEvents();
+                    tg.HapticFeedback.notificationOccurred('success');
+                }
             });
         }
 
