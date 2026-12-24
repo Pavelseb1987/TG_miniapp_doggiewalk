@@ -7,40 +7,46 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
     <style>
-        /* Эффект жидкого стекла */
+        /* Темная тема Telegram */
+        body { background-color: #0f0f0f; color: white; }
+        
+        /* Стеклянный эффект */
         .glass {
-            background: rgba(255, 255, 255, 0.6);
+            background: rgba(30, 30, 30, 0.7);
             backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        /* Адаптация календаря под стиль */
-        .fc .fc-toolbar-title { font-size: 1rem !important; font-weight: 700; }
-        .fc-daygrid-day-number { font-size: 0.8rem; text-decoration: none; color: #333; }
-        body { background-color: var(--tg-theme-bg-color, #f5f5f5); color: var(--tg-theme-text-color, #000); }
+
+        /* Интерактивный календарь (эффект нажатия) */
+        .fc-daygrid-day { transition: background 0.2s; }
+        .fc-daygrid-day:active { background: rgba(255,255,255,0.1) !important; }
+        
+        /* Цвета календаря для темной темы */
+        .fc { color: white; }
+        .fc .fc-toolbar-title { color: white; }
+        .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.05); }
+        .fc .fc-daygrid-day-number { color: #aaa; }
     </style>
 </head>
 <body class="p-4 min-h-screen">
     <div class="max-w-md mx-auto">
-        <h1 class="text-2xl font-extrabold mb-6 text-center opacity-90">Прогулки 🐕</h1>
+        <h1 class="text-2xl font-bold mb-6 text-center tracking-tight">Прогулки 🐕</h1>
         
-        <!-- Контейнер календаря со стеклянным эффектом -->
         <div id='calendar' class="glass p-4 rounded-3xl shadow-xl"></div>
 
-        <!-- Кнопка в стиле Telegram -->
         <button onclick="checkIn()" 
-                class="mt-6 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-95 transition-all text-white"
+                class="mt-6 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-95 active:opacity-70 transition-all text-white"
                 style="background-color: var(--tg-theme-button-color, #2481cc);">
             Я погулял!
         </button>
     </div>
 
-    <!-- Модальное окно -->
-    <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 backdrop-blur-sm bg-black/20">
-        <div class="glass w-full max-w-sm p-6 rounded-3xl shadow-2xl">
-            <h2 id="modal-date" class="text-lg font-bold mb-4 text-center">Детали прогулки</h2>
+    <!-- Темное модальное окно -->
+    <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="glass w-full max-w-sm p-6 rounded-3xl shadow-2xl border border-white/10">
+            <h2 id="modal-date" class="text-lg font-bold mb-4 text-center text-white">Детали</h2>
             <div id="modal-list" class="space-y-3 mb-6"></div>
-            <button onclick="closeModal()" class="w-full py-3 bg-white/50 font-bold rounded-2xl">Закрыть</button>
+            <button onclick="closeModal()" class="w-full py-3 bg-white/10 text-white font-bold rounded-2xl active:opacity-70 transition">Закрыть</button>
         </div>
     </div>
 
@@ -65,14 +71,14 @@
         function showDayDetails(date) {
             const events = calendar.getEvents().filter(e => e.startStr === date);
             const list = document.getElementById('modal-list');
-            list.innerHTML = events.length ? '' : '<p class="text-center opacity-60">Прогулок не было</p>';
+            list.innerHTML = events.length ? '' : '<p class="text-center opacity-50">Прогулок не было</p>';
             
             events.forEach(e => {
                 const item = document.createElement('div');
-                item.className = "flex justify-between items-center p-3 bg-white/40 rounded-xl";
-                item.innerHTML = `<span class="font-medium">${e.title}</span>`;
+                item.className = "flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5";
+                item.innerHTML = `<span class="font-medium text-sm text-gray-200">${e.title}</span>`;
                 if (String(e.extendedProps.user_id) === currentUserId) {
-                    item.innerHTML += `<button onclick="deleteWalk('${e.id}')" class="text-red-500">✕</button>`;
+                    item.innerHTML += `<button onclick="deleteWalk('${e.id}')" class="text-red-400 active:scale-90 transition">✕</button>`;
                 }
                 list.appendChild(item);
             });
