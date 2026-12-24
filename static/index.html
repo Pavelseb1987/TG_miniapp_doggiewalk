@@ -11,35 +11,37 @@
         body { background-color: #17212b; color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
         .glass { background: rgba(35, 47, 62, 0.7); backdrop-filter: blur(15px); }
         
+        /* Календарь */
+        .fc { height: 100% !important; }
         .fc-daygrid-day { cursor: pointer !important; transition: background 0.2s ease; }
         .fc-daygrid-day:hover { background-color: rgba(255, 255, 255, 0.08) !important; }
-        
         .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.02) !important; }
-        .fc-theme-standard .fc-scrollgrid { border: none !important; }
         .fc-scroller { overflow: hidden !important; }
-        .fc .fc-daygrid-body { height: 100%; }
         
         .fc-event { font-size: 0.65rem !important; margin: 1px !important; cursor: pointer; }
         .fc-daygrid-day-number { font-size: 0.7rem; color: #708499; }
-        .fc .fc-toolbar-title { font-size: 1rem !important; text-transform: capitalize; }
     </style>
 </head>
-<body class="p-3">
-    <div class="flex flex-col flex-grow w-full max-w-md mx-auto">
-        <h1 class="text-lg font-bold mb-3 text-center opacity-80">Прогулки 🐕</h1>
+<body class="p-4">
+    <div class="flex flex-col h-full w-full max-w-md mx-auto relative">
+        <h1 class="text-lg font-bold mb-3 text-center opacity-80 shrink-0">Прогулки 🐕</h1>
         
-        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow overflow-hidden"></div>
+        <!-- Календарь занимает всё доступное место -->
+        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow overflow-hidden mb-24"></div>
 
-        <button onclick="checkIn()" 
-                class="mt-4 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-[0.98] transition-all text-white shrink-0"
-                style="background-color: var(--tg-theme-button-color, #5288c1);">
-            Я погулял!
-        </button>
-        
-        <!-- Кнопка Закрыть -->
-        <button onclick="tg.close()" class="mt-2 w-full py-2 font-medium text-red-400/80 hover:text-red-400 active:scale-[0.98] transition-all">
-            Закрыть
-        </button>
+        <!-- Фиксированный футер с кнопками -->
+        <div class="fixed bottom-0 left-0 right-0 p-4 pb-8 glass border-t border-white/5 z-50">
+            <div class="max-w-md mx-auto">
+                <button onclick="checkIn()" 
+                        class="w-full py-4 rounded-2xl font-bold shadow-lg active:scale-[0.98] transition-all text-white"
+                        style="background-color: var(--tg-theme-button-color, #5288c1);">
+                    Я погулял!
+                </button>
+                <button onclick="tg.close()" class="w-full py-3 mt-2 font-medium text-red-400 active:scale-[0.98] transition-all">
+                    Закрыть
+                </button>
+            </div>
+        </div>
     </div>
 
     <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -75,11 +77,8 @@
         function showDayDetails(dateStr) {
             const events = calendar.getEvents().filter(e => e.startStr === dateStr);
             const list = document.getElementById('modal-list');
-            
-            // Форматирование даты: ДД месяц ГГГГ
             const d = new Date(dateStr + 'T00:00:00');
-            const options = { day: 'numeric', month: 'long', year: 'numeric' };
-            const dateFormatted = d.toLocaleDateString('ru-RU', options).replace('Г.', 'г.').replace('Г', 'г');
+            const dateFormatted = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace('Г.', 'г.').replace('Г', 'г');
             
             list.innerHTML = events.length ? '' : '<p class="text-center opacity-50">Прогулок не было</p>';
             events.forEach(e => {
