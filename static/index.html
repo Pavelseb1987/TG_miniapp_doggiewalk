@@ -8,39 +8,38 @@
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/ru.global.min.js'></script>
     <style>
-        body { background-color: #17212b; color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        body { background-color: #17212b; color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
         .glass { background: rgba(35, 47, 62, 0.7); backdrop-filter: blur(15px); }
         
-        /* Календарь */
         .fc { height: 100% !important; }
         .fc-daygrid-day { cursor: pointer !important; transition: background 0.2s ease; }
         .fc-daygrid-day:hover { background-color: rgba(255, 255, 255, 0.08) !important; }
         .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.02) !important; }
+        .fc-theme-standard .fc-scrollgrid { border: none !important; }
         .fc-scroller { overflow: hidden !important; }
+        .fc .fc-daygrid-body { height: 100%; }
         
         .fc-event { font-size: 0.65rem !important; margin: 1px !important; cursor: pointer; }
         .fc-daygrid-day-number { font-size: 0.7rem; color: #708499; }
     </style>
 </head>
-<body class="p-4">
-    <div class="flex flex-col h-full w-full max-w-md mx-auto relative">
+<body class="p-3">
+    <div class="flex flex-col h-full w-full max-w-md mx-auto">
         <h1 class="text-lg font-bold mb-3 text-center opacity-80 shrink-0">Прогулки 🐕</h1>
         
-        <!-- Календарь занимает всё доступное место -->
-        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow overflow-hidden mb-24"></div>
+        <!-- Календарь растягивается -->
+        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow overflow-hidden mb-4"></div>
 
-        <!-- Фиксированный футер с кнопками -->
-        <div class="fixed bottom-0 left-0 right-0 p-4 pb-8 glass border-t border-white/5 z-50">
-            <div class="max-w-md mx-auto">
-                <button onclick="checkIn()" 
-                        class="w-full py-4 rounded-2xl font-bold shadow-lg active:scale-[0.98] transition-all text-white"
-                        style="background-color: var(--tg-theme-button-color, #5288c1);">
-                    Я погулял!
-                </button>
-                <button onclick="tg.close()" class="w-full py-3 mt-2 font-medium text-red-400 active:scale-[0.98] transition-all">
-                    Закрыть
-                </button>
-            </div>
+        <!-- Кнопки в потоке документа, чтобы не уезжали -->
+        <div class="shrink-0">
+            <button onclick="checkIn()" 
+                    class="w-full py-4 rounded-2xl font-bold transition-all text-white active:scale-[0.98]"
+                    style="background-color: var(--tg-theme-button-color, #5288c1);">
+                Я погулял!
+            </button>
+            <button onclick="tg.close()" class="w-full py-3 mt-2 font-medium text-red-400 active:scale-[0.98] transition-all">
+                Закрыть
+            </button>
         </div>
     </div>
 
@@ -54,7 +53,9 @@
 
     <script>
         const tg = window.Telegram.WebApp;
+        tg.expand(); // Принудительное раскрытие на весь экран
         tg.ready();
+        
         let calendar;
         const currentUserId = String(tg.initDataUnsafe.user?.id || "test_user");
 
