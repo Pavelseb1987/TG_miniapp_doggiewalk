@@ -1,1 +1,1 @@
-В разделе Settings убедитесь, что Railway использует команду запуска: python app.py (или создайте Procfile с содержимым web: python app.py).
+web: uvicorn main:app --host 0.0.0.0 --port $PORT
