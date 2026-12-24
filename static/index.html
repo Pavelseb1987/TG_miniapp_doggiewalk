@@ -6,28 +6,43 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
-    <title>Трекер прогулок</title>
+    <style>
+        /* Эффект жидкого стекла */
+        .glass {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        /* Адаптация календаря под стиль */
+        .fc .fc-toolbar-title { font-size: 1rem !important; font-weight: 700; }
+        .fc-daygrid-day-number { font-size: 0.8rem; text-decoration: none; color: #333; }
+        body { background-color: var(--tg-theme-bg-color, #f5f5f5); color: var(--tg-theme-text-color, #000); }
+    </style>
 </head>
-<body class="bg-gray-50 p-4">
+<body class="p-4 min-h-screen">
     <div class="max-w-md mx-auto">
-        <h1 class="text-xl font-bold mb-4 text-center">Прогулки с собакеном</h1>
-        <div id='calendar' class="bg-white p-2 rounded-xl shadow-sm mb-6"></div>
-        <button onclick="checkIn()" class="w-full bg-blue-600 text-white font-semibold py-4 rounded-2xl shadow-lg active:scale-95 transition-transform">
+        <h1 class="text-2xl font-extrabold mb-6 text-center opacity-90">Прогулки 🐕</h1>
+        
+        <!-- Контейнер календаря со стеклянным эффектом -->
+        <div id='calendar' class="glass p-4 rounded-3xl shadow-xl"></div>
+
+        <!-- Кнопка в стиле Telegram -->
+        <button onclick="checkIn()" 
+                class="mt-6 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-95 transition-all text-white"
+                style="background-color: var(--tg-theme-button-color, #2481cc);">
             Я погулял!
         </button>
     </div>
 
     <!-- Модальное окно -->
-<div id="modal" class="fixed inset-0 bg-gray-900 bg-opacity-70 z-[1000] hidden flex items-center justify-center p-4 pointer-events-none">
-    <!-- Добавлен pointer-events-auto на само окно, чтобы клики работали -->
-    <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl relative pointer-events-auto">
-        <h2 id="modal-date" class="text-lg font-bold mb-4 text-center">Прогулки</h2>
-        <div id="modal-list" class="space-y-2 mb-4 max-h-60 overflow-y-auto"></div>
-        <button onclick="closeModal()" class="w-full py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-xl transition">
-            Закрыть
-        </button>
+    <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 backdrop-blur-sm bg-black/20">
+        <div class="glass w-full max-w-sm p-6 rounded-3xl shadow-2xl">
+            <h2 id="modal-date" class="text-lg font-bold mb-4 text-center">Детали прогулки</h2>
+            <div id="modal-list" class="space-y-3 mb-6"></div>
+            <button onclick="closeModal()" class="w-full py-3 bg-white/50 font-bold rounded-2xl">Закрыть</button>
+        </div>
     </div>
-</div>
 
     <script>
         const tg = window.Telegram.WebApp;
@@ -40,11 +55,9 @@
             calendar = new FullCalendar.Calendar(calendarEl, {
                 initialView: 'dayGridMonth',
                 events: '/walks',
-                height: 350,
-                // Обработка клика по дню
-                dateClick: function(info) {
-                    showDayDetails(info.dateStr);
-                }
+                height: 380,
+                dayMaxEvents: true,
+                dateClick: function(info) { showDayDetails(info.dateStr); }
             });
             calendar.render();
         });
@@ -52,31 +65,24 @@
         function showDayDetails(date) {
             const events = calendar.getEvents().filter(e => e.startStr === date);
             const list = document.getElementById('modal-list');
-            list.innerHTML = events.length ? '' : '<p class="text-gray-500">В этот день прогулок не было</p>';
+            list.innerHTML = events.length ? '' : '<p class="text-center opacity-60">Прогулок не было</p>';
             
             events.forEach(e => {
                 const item = document.createElement('div');
-                item.className = "flex justify-between items-center p-2 bg-gray-50 rounded-lg";
-                item.innerHTML = `<span>${e.title}</span>`;
-                
-                // Кнопка удаления только для автора
+                item.className = "flex justify-between items-center p-3 bg-white/40 rounded-xl";
+                item.innerHTML = `<span class="font-medium">${e.title}</span>`;
                 if (String(e.extendedProps.user_id) === currentUserId) {
-                    const delBtn = document.createElement('button');
-                    delBtn.innerHTML = '🗑';
-                    delBtn.onclick = () => deleteWalk(e.id);
-                    item.appendChild(delBtn);
+                    item.innerHTML += `<button onclick="deleteWalk('${e.id}')" class="text-red-500">✕</button>`;
                 }
                 list.appendChild(item);
             });
-
-            document.getElementById('modal-date').innerText = "Прогулки: " + date;
             document.getElementById('modal').classList.remove('hidden');
         }
 
         function closeModal() { document.getElementById('modal').classList.add('hidden'); }
 
         function checkIn() {
-            const user = tg.initDataUnsafe.user || {id: "123", first_name: "Гость"};
+            const user = tg.initDataUnsafe.user || {id: "123", first_name: "Я"};
             fetch('/checkin', { 
                 method: 'POST', 
                 headers: {'Content-Type': 'application/json'},
