@@ -1,49 +1,47 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
-    <title>Трекер прогулок</title>
-</head>
-<body class="bg-gray-50 p-4">
-    <div class="max-w-md mx-auto">
-        <h1 class="text-xl font-bold mb-4 text-center">Прогулки с собакеном</h1>
-        <div id='calendar' class="bg-white p-2 rounded-xl shadow-sm mb-6"></div>
-        <button onclick="checkIn()" class="w-full bg-blue-600 text-white font-semibold py-4 rounded-2xl shadow-lg active:scale-95 transition-transform">
-            Я погулял!
-        </button>
-    </div>
+<!-- ... внутри <script> ... -->
+<script>
+    const tg = window.Telegram.WebApp;
+    let calendar;
+    const currentUserId = String(tg.initDataUnsafe.user?.id || "123");
 
-    <script>
-        const tg = window.Telegram.WebApp;
-        tg.ready();
-        let calendar;
-
-        document.addEventListener('DOMContentLoaded', function() {
-            var calendarEl = document.getElementById('calendar');
-            calendar = new FullCalendar.Calendar(calendarEl, {
-                initialView: 'dayGridMonth',
-                events: '/walks',
-                height: 350
-            });
-            calendar.render();
+    document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            events: '/walks',
+            eventClick: function(info) {
+                // Если запись принадлежит текущему пользователю — предлагаем удалить
+                if (info.event.extendedProps.user_id === currentUserId) {
+                    tg.showPopup({
+                        title: 'Удалить прогулку?',
+                        message: 'Вы уверены?',
+                        buttons: [{type: 'destructive', text: 'Удалить', id: 'del'}, {type: 'cancel'}]
+                    }, (btn) => {
+                        if (btn === 'del') deleteWalk(info.event.id);
+                    });
+                }
+            }
         });
+        calendar.render();
+    });
 
-        function checkIn() {
-            const userId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : "test_user";
-            fetch('/checkin', { 
-                method: 'POST', 
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({user: userId}) 
-            })
-            .then(() => {
-                calendar.refetchEvents();
-                tg.HapticFeedback.notificationOccurred('success');
-            });
-        }
-    </script>
-</body>
-</html>
+    function checkIn() {
+        const user = tg.initDataUnsafe.user || {id: "123", first_name: "Гость"};
+        fetch('/checkin', { 
+            method: 'POST', 
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({user_id: user.id, user_name: user.first_name}) 
+        }).then(() => {
+            calendar.refetchEvents();
+            tg.HapticFeedback.notificationOccurred('success');
+        });
+    }
+
+    function deleteWalk(id) {
+        fetch('/delete-walk', { 
+            method: 'POST', 
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({id: id}) 
+        }).then(() => calendar.refetchEvents());
+    }
+</script>

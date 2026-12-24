@@ -10,7 +10,13 @@ def get_db():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db = get_db()
-    db.execute("CREATE TABLE IF NOT EXISTS walks (user_id TEXT, walk_time TIMESTAMP)")
+    # Добавили ID для удаления
+    db.execute("""CREATE TABLE IF NOT EXISTS walks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, 
+        user_id TEXT, 
+        user_name TEXT, 
+        walk_time TIMESTAMP
+    )""")
     db.commit()
     db.close()
     yield
@@ -24,9 +30,10 @@ async def root():
 @app.post("/checkin")
 async def check_in(request: Request):
     data = await request.json()
-    user_id = data.get("user")
     db = get_db()
-    db.execute("INSERT INTO walks VALUES (?, ?)", (user_id, datetime.datetime.now().isoformat()))
+    # Сохраняем ID и имя
+    db.execute("INSERT INTO walks (user_id, user_name, walk_time) VALUES (?, ?, ?)", 
+               (str(data["user_id"]), data["user_name"], datetime.datetime.now().isoformat()))
     db.commit()
     db.close()
     return {"status": "ok"}
@@ -34,7 +41,23 @@ async def check_in(request: Request):
 @app.get("/walks")
 async def get_walks():
     db = get_db()
-    rows = db.execute("SELECT walk_time FROM walks").fetchall()
+    rows = db.execute("SELECT id, user_id, user_name, walk_time FROM walks").fetchall()
     db.close()
-    events = [{"title": "🐕", "start": r[0][:10]} for r in rows]
+    # Возвращаем полные данные для календаря
+    events = [{
+        "id": r[0],
+        "title": f"{r[2]} ({r[3][11:16]})", # Имя + Время (чч:мм)
+        "start": r[3][:10],
+        "extendedProps": {"user_id": r[1]} # Сохраняем ID автора
+    } for r in rows]
     return events
+
+@app.post("/delete-walk")
+async def delete_walk(request: Request):
+    data = await request.json()
+    db = get_db()
+    # Удаляем запись только если ID совпадает
+    db.execute("DELETE FROM walks WHERE id = ?", (data["id"],))
+    db.commit()
+    db.close()
+    return {"status": "ok"}
