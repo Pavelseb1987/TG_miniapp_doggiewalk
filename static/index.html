@@ -6,6 +6,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/ru.global.min.js'></script>
     <style>
         body { background-color: #17212b; color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
         .glass { background: rgba(35, 47, 62, 0.7); backdrop-filter: blur(15px); }
@@ -13,31 +14,40 @@
         .fc-daygrid-day { cursor: pointer !important; }
         .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.02) !important; }
         .fc-scroller { overflow: hidden !important; }
-        .fc-event { font-size: 0.65rem !important; cursor: pointer; }
     </style>
 </head>
 <body class="p-3">
-    <div class="flex flex-col h-full w-full max-w-md mx-auto">
-        <h1 class="text-lg font-bold mb-3 text-center opacity-80 shrink-0">Прогулки 🐕</h1>
-        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow overflow-hidden mb-4"></div>
+    <div class="flex flex-col h-[calc(100vh-24px)] w-full max-w-md mx-auto">
+        <h1 class="text-lg font-bold mb-2 text-center opacity-80 shrink-0">Прогулки 🐕</h1>
+        
+        <!-- Календарь -->
+        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow overflow-hidden mb-2"></div>
+
+        <!-- Кнопки -->
+        <div class="shrink-0">
+            <button onclick="checkInNow()" 
+                    class="w-full py-4 rounded-2xl font-bold transition-all text-white active:scale-[0.98]"
+                    style="background-color: var(--tg-theme-button-color, #5288c1);">
+                Я погулял сейчас
+            </button>
+            <button onclick="tg.close()" class="w-full py-3 mt-2 font-medium text-red-400 active:scale-[0.98]">
+                Закрыть
+            </button>
+        </div>
     </div>
 
     <!-- Модальное окно -->
     <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
         <div class="glass w-full max-w-sm p-5 rounded-3xl shadow-2xl border border-white/5">
             <h2 id="modal-date" class="text-md font-bold mb-4 text-center text-white"></h2>
-            
             <div id="modal-list" class="space-y-2 mb-4 max-h-40 overflow-y-auto"></div>
             
             <div class="mt-6 pt-4 border-t border-white/10">
-                <p class="text-xs mb-2 opacity-50">Добавить новую прогулку:</p>
-                <div class="flex gap-2">
-                    <input type="date" id="dateInput" class="bg-white/10 rounded-xl p-2 w-full text-sm">
-                    <input type="time" id="timeInput" class="bg-white/10 rounded-xl p-2 w-24 text-sm">
-                </div>
-                <button onclick="addWalk()" class="w-full mt-3 py-3 bg-[#5288c1] font-bold rounded-2xl active:scale-[0.98]">Добавить</button>
+                <p class="text-xs mb-2 opacity-50">Добавить прогулку на этот день:</p>
+                <input type="time" id="timeInput" class="bg-white/10 rounded-xl p-2 w-full text-sm text-center mb-3">
+                <button onclick="addWalk()" class="w-full py-3 bg-[#5288c1] font-bold rounded-2xl active:scale-[0.98]">Добавить</button>
             </div>
-            <button onclick="closeModal()" class="w-full py-2 mt-2 text-red-400 font-medium">Закрыть</button>
+            <button onclick="closeModal()" class="w-full py-3 mt-2 bg-white/5 text-white font-bold rounded-2xl">Закрыть</button>
         </div>
     </div>
 
@@ -45,28 +55,30 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
         tg.ready();
-        let calendar;
+        let calendar, selectedDate;
         const currentUserId = String(tg.initDataUnsafe.user?.id || "test_user");
 
         document.addEventListener('DOMContentLoaded', () => {
             calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+                locale: 'ru',
+                firstDay: 1,
                 initialView: 'dayGridMonth',
                 events: '/walks',
                 height: '100%',
-                dateClick: (info) => showDayDetails(info.dateStr),
-                eventClick: (info) => showDayDetails(info.event.startStr)
+                headerToolbar: { left: 'prev', center: 'title', right: 'next' },
+                dateClick: (info) => { selectedDate = info.dateStr; showDayDetails(info.dateStr); },
+                eventClick: (info) => { selectedDate = info.event.startStr; showDayDetails(info.event.startStr); }
             });
             calendar.render();
         });
 
         function showDayDetails(dateStr) {
-            document.getElementById('dateInput').value = dateStr;
-            document.getElementById('timeInput').value = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            
             const events = calendar.getEvents().filter(e => e.startStr === dateStr);
             const list = document.getElementById('modal-list');
-            list.innerHTML = events.length ? '' : '<p class="text-center opacity-50 text-sm">Прогулок нет</p>';
+            const d = new Date(dateStr + 'T00:00:00');
+            const dateFormatted = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace('Г.', 'г.').replace('Г', 'г');
             
+            list.innerHTML = events.length ? '' : '<p class="text-center opacity-50 text-sm">Прогулок нет</p>';
             events.forEach(e => {
                 const item = document.createElement('div');
                 item.className = "flex justify-between items-center p-2 bg-white/5 rounded-lg text-sm";
@@ -76,17 +88,22 @@
                 }
                 list.appendChild(item);
             });
-            document.getElementById('modal-date').innerText = dateStr;
+            document.getElementById('modal-date').innerText = dateFormatted;
             document.getElementById('modal').classList.remove('hidden');
         }
 
         function closeModal() { document.getElementById('modal').classList.add('hidden'); }
 
+        function checkInNow() {
+            sendRequest(new Date().toISOString().split('T')[0], new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}));
+        }
+
         function addWalk() {
-            const date = document.getElementById('dateInput').value;
-            const time = document.getElementById('timeInput').value;
+            sendRequest(selectedDate, document.getElementById('timeInput').value);
+        }
+
+        function sendRequest(date, time) {
             const user = tg.initDataUnsafe.user || {id: "123", first_name: "Я"};
-            
             fetch('/checkin', { 
                 method: 'POST', 
                 headers: {'Content-Type': 'application/json'}, 
@@ -94,7 +111,7 @@
             })
             .then(res => res.json()).then(data => {
                 if(data.status === "error") alert(data.message);
-                else { calendar.refetchEvents(); closeModal(); }
+                else { calendar.refetchEvents(); closeModal(); tg.HapticFeedback.notificationOccurred('success'); }
             });
         }
 
