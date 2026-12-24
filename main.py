@@ -5,7 +5,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import sqlite3
 
 # Настройки
-TOKEN = "ВАШ_ТОКЕН_БОТА"
+TOKEN = "8996814763:AAGkBLMpIdmYPfXc81Vnz1Y3gv_mI2_2V8U"
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 app = FastAPI()
