@@ -1,22 +1,53 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        body { font-family: sans-serif; padding: 20px; }
-        .btn { padding: 15px; width: 100%; background: #2481cc; color: white; border: none; }
-    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <title>Трекер прогулок</title>
 </head>
-<body>
-    <h1>Прогулка с собакеном</h1>
-    <div id="calendar">Календарь (интеграция FullCalendar)</div>
-    <button class="btn" onclick="checkIn()">Я погулял!</button>
+<body class="bg-gray-50 p-4">
+    <div class="max-w-md mx-auto">
+        <h1 class="text-xl font-bold mb-4 text-center">Прогулки с собакеном</h1>
+        
+        <!-- Календарь -->
+        <div id='calendar' class="bg-white p-2 rounded-xl shadow-sm mb-6"></div>
+
+        <!-- Кнопка -->
+        <button onclick="checkIn()" 
+                class="w-full bg-blue-600 text-white font-semibold py-4 rounded-2xl shadow-lg active:scale-95 transition-transform">
+            Я погулял!
+        </button>
+    </div>
 
     <script>
         const tg = window.Telegram.WebApp;
+        tg.ready();
+
+        // Инициализация календаря
+        document.addEventListener('DOMContentLoaded', function() {
+            var calendarEl = document.getElementById('calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                headerToolbar: { left: 'prev,next', center: 'title', right: 'dayGridMonth,timeGridWeek' },
+                height: 350
+            });
+            calendar.render();
+        });
+
         function checkIn() {
-            fetch('/checkin', { method: 'POST', body: JSON.stringify({user: tg.initDataUnsafe.user.id}) });
-            alert("Записано!");
+            const userId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : "test_user";
+            fetch('/checkin', { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({user: userId, time: new Date().toISOString()}) 
+            })
+            .then(res => res.json())
+            .then(data => {
+                tg.showPopup({ title: 'Успешно', message: 'Прогулка записана!' });
+            });
         }
     </script>
 </body>
