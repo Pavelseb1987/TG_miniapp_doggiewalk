@@ -1,3 +1,4 @@
+from fastapi.responses import FileResponse
 import os
 import asyncio
 from fastapi import FastAPI
@@ -29,4 +30,5 @@ app = FastAPI(lifespan=lifespan)
 
 @app.get("/")
 async def root():
-    return {"status": "running"}
+    # Эта команда скажет FastAPI отправлять файл index.html при открытии сайта
+    return FileResponse("static/index.html")
