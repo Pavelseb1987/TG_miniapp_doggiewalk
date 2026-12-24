@@ -2,44 +2,34 @@
 <html lang="ru" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
     <style>
-        body { background-color: #17212b; color: white; min-height: 100vh; display: flex; flex-direction: column; }
-        .glass { background: rgba(35, 47, 62, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); }
-        
-        /* Гибкая высота календаря */
-        .fc { height: 100% !important; }
-        .fc-event { cursor: pointer; font-size: 0.75rem; padding: 2px; }
-        
-        /* Стили для того, чтобы текст не обрезался */
-        .fc-daygrid-event-harness { margin-bottom: 2px; }
-        
-        .fc-daygrid-day { cursor: pointer; }
-        .fc-daygrid-day:hover { background-color: rgba(255, 255, 255, 0.08); }
+        body { background-color: #17212b; color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        .glass { background: rgba(35, 47, 62, 0.7); backdrop-filter: blur(15px); }
+        .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.02) !important; }
+        .fc-theme-standard .fc-scrollgrid { border: none !important; }
+        .fc-scroller { overflow: hidden !important; }
+        .fc-event { font-size: 0.65rem !important; margin: 1px !important; cursor: pointer; }
+        .fc-daygrid-day-number { font-size: 0.7rem; color: #708499; }
     </style>
 </head>
-<body class="p-4">
-    <div class="flex flex-col flex-grow max-w-md mx-auto w-full">
-        <h1 class="text-xl font-bold mb-4 text-center">Прогулки 🐕</h1>
-        
-        <!-- Календарь растягивается на весь экран -->
-        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow"></div>
-
-        <button onclick="checkIn()" 
-                class="mt-4 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-[0.98] transition-all text-white"
-                style="background-color: var(--tg-theme-button-color, #5288c1);">
+<body class="p-3">
+    <div class="flex flex-col flex-grow w-full max-w-md mx-auto">
+        <h1 class="text-lg font-bold mb-3 text-center opacity-80">Прогулки 🐕</h1>
+        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow overflow-hidden"></div>
+        <button onclick="checkIn()" class="mt-4 w-full py-4 rounded-2xl font-bold active:scale-[0.98] transition-all text-white" style="background-color: var(--tg-theme-button-color, #5288c1);">
             Я погулял!
         </button>
     </div>
 
-    <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-        <div class="glass w-full max-w-sm p-6 rounded-3xl shadow-2xl border border-white/5">
-            <h2 id="modal-date" class="text-lg font-bold mb-4 text-center text-white">Детали</h2>
-            <div id="modal-list" class="space-y-2 mb-6"></div>
-            <button onclick="closeModal()" class="w-full py-3 bg-white/10 text-white font-bold rounded-2xl active:scale-[0.98] transition">Закрыть</button>
+    <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="glass w-full max-w-sm p-5 rounded-3xl shadow-2xl border border-white/5">
+            <h2 id="modal-date" class="text-md font-bold mb-4 text-center text-white">Детали</h2>
+            <div id="modal-list" class="space-y-2 mb-4"></div>
+            <button onclick="closeModal()" class="w-full py-3 bg-white/5 text-white font-bold rounded-2xl active:scale-[0.98] transition">Закрыть</button>
         </div>
     </div>
 
@@ -49,14 +39,15 @@
         let calendar;
         const currentUserId = String(tg.initDataUnsafe.user?.id || "test_user");
 
-        document.addEventListener('DOMContentLoaded', function() {
-            var calendarEl = document.getElementById('calendar');
-            calendar = new FullCalendar.Calendar(calendarEl, {
+        document.addEventListener('DOMContentLoaded', () => {
+            calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
                 initialView: 'dayGridMonth',
                 events: '/walks',
-                dayMaxEvents: false, // Всегда показывать все события
+                height: '100%',
+                dayMaxEvents: false,
+                headerToolbar: { left: 'prev', center: 'title', right: 'next' },
                 dateClick: (info) => showDayDetails(info.dateStr),
-                eventClick: (info) => showDayDetails(info.event.startStr) // Теперь клик по имени работает!
+                eventClick: (info) => showDayDetails(info.event.startStr)
             });
             calendar.render();
         });
@@ -65,7 +56,6 @@
             const events = calendar.getEvents().filter(e => e.startStr === date);
             const list = document.getElementById('modal-list');
             list.innerHTML = events.length ? '' : '<p class="text-center opacity-50">Прогулок не было</p>';
-            
             events.forEach(e => {
                 const item = document.createElement('div');
                 item.className = "flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5 text-sm";
@@ -83,28 +73,16 @@
 
         function checkIn() {
             const user = tg.initDataUnsafe.user || {id: "123", first_name: "Я"};
-            fetch('/checkin', { 
-                method: 'POST', 
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({user_id: user.id, user_name: user.first_name}) 
-            }).then(res => res.json()).then(data => {
+            fetch('/checkin', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({user_id: user.id, user_name: user.first_name}) })
+            .then(res => res.json()).then(data => {
                 if(data.status === "error") alert(data.message);
-                else {
-                    calendar.refetchEvents();
-                    tg.HapticFeedback.notificationOccurred('success');
-                }
+                else { calendar.refetchEvents(); tg.HapticFeedback.notificationOccurred('success'); }
             });
         }
 
         function deleteWalk(id) {
-            fetch('/delete-walk', { 
-                method: 'POST', 
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({id: id}) 
-            }).then(() => {
-                calendar.refetchEvents();
-                closeModal();
-            });
+            fetch('/delete-walk', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: id}) })
+            .then(() => { calendar.refetchEvents(); closeModal(); });
         }
     </script>
 </body>
