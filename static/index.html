@@ -17,54 +17,81 @@
         </button>
     </div>
 
-    <script>
-        // Проверка: загружен ли объект Telegram
-        let userId = "test_user";
-        let userName = "Тест";
-        
-        if (window.Telegram && window.Telegram.WebApp) {
-            const tg = window.Telegram.WebApp;
-            tg.ready();
-            if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-                userId = String(tg.initDataUnsafe.user.id);
-                userName = tg.initDataUnsafe.user.first_name;
-            }
-        }
+    <!-- Модальное окно -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
+            <h2 id="modal-date" class="text-lg font-bold mb-4">Прогулки</h2>
+            <div id="modal-list" class="space-y-2 mb-4"></div>
+            <button onclick="closeModal()" class="w-full py-2 bg-gray-200 rounded-lg">Закрыть</button>
+        </div>
+    </div>
 
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
         let calendar;
+        const currentUserId = String(tg.initDataUnsafe.user?.id || "test_user");
+
         document.addEventListener('DOMContentLoaded', function() {
-            try {
-                var calendarEl = document.getElementById('calendar');
-                calendar = new FullCalendar.Calendar(calendarEl, {
-                    initialView: 'dayGridMonth',
-                    events: '/walks',
-                    eventClick: function(info) {
-                        // Логика удаления (только если ID совпадает)
-                        if (String(info.event.extendedProps.user_id) === userId) {
-                            if(confirm("Удалить прогулку?")) {
-                                fetch('/delete-walk', { 
-                                    method: 'POST', 
-                                    headers: {'Content-Type': 'application/json'},
-                                    body: JSON.stringify({id: info.event.id}) 
-                                }).then(() => calendar.refetchEvents());
-                            }
-                        }
-                    }
-                });
-                calendar.render();
-            } catch (e) {
-                console.error("Ошибка календаря:", e);
-            }
+            var calendarEl = document.getElementById('calendar');
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                events: '/walks',
+                height: 350,
+                // Обработка клика по дню
+                dateClick: function(info) {
+                    showDayDetails(info.dateStr);
+                }
+            });
+            calendar.render();
         });
 
+        function showDayDetails(date) {
+            const events = calendar.getEvents().filter(e => e.startStr === date);
+            const list = document.getElementById('modal-list');
+            list.innerHTML = events.length ? '' : '<p class="text-gray-500">В этот день прогулок не было</p>';
+            
+            events.forEach(e => {
+                const item = document.createElement('div');
+                item.className = "flex justify-between items-center p-2 bg-gray-50 rounded-lg";
+                item.innerHTML = `<span>${e.title}</span>`;
+                
+                // Кнопка удаления только для автора
+                if (String(e.extendedProps.user_id) === currentUserId) {
+                    const delBtn = document.createElement('button');
+                    delBtn.innerHTML = '🗑';
+                    delBtn.onclick = () => deleteWalk(e.id);
+                    item.appendChild(delBtn);
+                }
+                list.appendChild(item);
+            });
+
+            document.getElementById('modal-date').innerText = "Прогулки: " + date;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
         function checkIn() {
+            const user = tg.initDataUnsafe.user || {id: "123", first_name: "Гость"};
             fetch('/checkin', { 
                 method: 'POST', 
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({user_id: userId, user_name: userName}) 
+                body: JSON.stringify({user_id: user.id, user_name: user.first_name}) 
             }).then(() => {
-                if(calendar) calendar.refetchEvents();
-                alert("Записано!");
+                calendar.refetchEvents();
+                tg.HapticFeedback.notificationOccurred('success');
+            });
+        }
+
+        function deleteWalk(id) {
+            fetch('/delete-walk', { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({id: id}) 
+            }).then(() => {
+                calendar.refetchEvents();
+                closeModal();
             });
         }
     </script>
