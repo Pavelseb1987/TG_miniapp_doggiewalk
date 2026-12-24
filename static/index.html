@@ -6,15 +6,15 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <!-- Подключаем русскую локаль -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/ru.global.min.js'></script>
     <style>
         body { background-color: #17212b; color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
         .glass { background: rgba(35, 47, 62, 0.7); backdrop-filter: blur(15px); }
         
-        /* Интерактив календаря */
         .fc-daygrid-day { cursor: pointer !important; transition: background 0.2s ease; }
         .fc-daygrid-day:hover { background-color: rgba(255, 255, 255, 0.08) !important; }
         
-        /* Оформление календаря */
         .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.02) !important; }
         .fc-theme-standard .fc-scrollgrid { border: none !important; }
         .fc-scroller { overflow: hidden !important; }
@@ -22,7 +22,7 @@
         
         .fc-event { font-size: 0.65rem !important; margin: 1px !important; cursor: pointer; }
         .fc-daygrid-day-number { font-size: 0.7rem; color: #708499; }
-        .fc .fc-toolbar-title { font-size: 1rem !important; }
+        .fc .fc-toolbar-title { font-size: 1rem !important; text-transform: capitalize; }
     </style>
 </head>
 <body class="p-3">
@@ -38,7 +38,6 @@
         </button>
     </div>
 
-    <!-- Модальное окно -->
     <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
         <div class="glass w-full max-w-sm p-5 rounded-3xl shadow-2xl border border-white/5">
             <h2 id="modal-date" class="text-md font-bold mb-4 text-center text-white">Детали</h2>
@@ -55,6 +54,9 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+                locale: 'ru',
+                firstDay: 1, // Понедельник
+                titleFormat: { year: 'numeric', month: 'long' },
                 initialView: 'dayGridMonth',
                 events: '/walks',
                 height: '100%',
@@ -66,9 +68,14 @@
             calendar.render();
         });
 
-        function showDayDetails(date) {
-            const events = calendar.getEvents().filter(e => e.startStr === date);
+        function showDayDetails(dateStr) {
+            const events = calendar.getEvents().filter(e => e.startStr === dateStr);
             const list = document.getElementById('modal-list');
+            
+            // Форматируем дату в ДД месяц ГГГГ
+            const d = new Date(dateStr + 'T00:00:00');
+            const dateFormatted = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+            
             list.innerHTML = events.length ? '' : '<p class="text-center opacity-50">Прогулок не было</p>';
             events.forEach(e => {
                 const item = document.createElement('div');
@@ -79,7 +86,7 @@
                 }
                 list.appendChild(item);
             });
-            document.getElementById('modal-date').innerText = date;
+            document.getElementById('modal-date').innerText = dateFormatted;
             document.getElementById('modal').classList.remove('hidden');
         }
 
