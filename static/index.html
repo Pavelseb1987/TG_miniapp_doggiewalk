@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,54 +7,39 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
     <style>
-        /* Стиль фона "Тёмный Telegram" */
-        body { background-color: #17212b; color: white; }
+        body { background-color: #17212b; color: white; min-height: 100vh; display: flex; flex-direction: column; }
+        .glass { background: rgba(35, 47, 62, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); }
         
-        /* Эффект стекла */
-        .glass {
-            background: rgba(35, 47, 62, 0.7);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        /* Интерактив календаря */
-        .fc-daygrid-day { 
-            cursor: pointer !important; 
-            transition: background 0.2s ease; 
-        }
-        .fc-daygrid-day:hover { 
-            background-color: rgba(255, 255, 255, 0.08) !important; 
-        }
-        .fc-daygrid-day:active { 
-            background-color: rgba(255, 255, 255, 0.15) !important; 
-        }
+        /* Гибкая высота календаря */
+        .fc { height: 100% !important; }
+        .fc-event { cursor: pointer; font-size: 0.75rem; padding: 2px; }
         
-        /* Настройка цветов календаря для темной темы */
-        .fc { color: #fff; }
-        .fc .fc-toolbar-title { color: #fff; font-size: 1.1rem; }
-        .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.03) !important; }
-        .fc .fc-daygrid-day-number { color: #708499; }
+        /* Стили для того, чтобы текст не обрезался */
+        .fc-daygrid-event-harness { margin-bottom: 2px; }
+        
+        .fc-daygrid-day { cursor: pointer; }
+        .fc-daygrid-day:hover { background-color: rgba(255, 255, 255, 0.08); }
     </style>
 </head>
-<body class="p-4 min-h-screen">
-    <div class="max-w-md mx-auto">
-        <h1 class="text-2xl font-bold mb-6 text-center opacity-90">Прогулки 🐕</h1>
+<body class="p-4">
+    <div class="flex flex-col flex-grow max-w-md mx-auto w-full">
+        <h1 class="text-xl font-bold mb-4 text-center">Прогулки 🐕</h1>
         
-        <div id='calendar' class="glass p-4 rounded-3xl shadow-xl"></div>
+        <!-- Календарь растягивается на весь экран -->
+        <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow"></div>
 
         <button onclick="checkIn()" 
-                class="mt-6 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-[0.98] transition-all text-white"
+                class="mt-4 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-[0.98] transition-all text-white"
                 style="background-color: var(--tg-theme-button-color, #5288c1);">
             Я погулял!
         </button>
     </div>
 
-    <!-- Модальное окно -->
     <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
         <div class="glass w-full max-w-sm p-6 rounded-3xl shadow-2xl border border-white/5">
-            <h2 id="modal-date" class="text-lg font-bold mb-4 text-center">Детали</h2>
-            <div id="modal-list" class="space-y-3 mb-6"></div>
-            <button onclick="closeModal()" class="w-full py-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-2xl active:scale-[0.98] transition">Закрыть</button>
+            <h2 id="modal-date" class="text-lg font-bold mb-4 text-center text-white">Детали</h2>
+            <div id="modal-list" class="space-y-2 mb-6"></div>
+            <button onclick="closeModal()" class="w-full py-3 bg-white/10 text-white font-bold rounded-2xl active:scale-[0.98] transition">Закрыть</button>
         </div>
     </div>
 
@@ -69,10 +54,9 @@
             calendar = new FullCalendar.Calendar(calendarEl, {
                 initialView: 'dayGridMonth',
                 events: '/walks',
-                height: 380,
-                dayMaxEvents: false, // ВЫКЛЮЧАЕМ сжатие событий
-                eventDisplay: 'block', // Вывод события блоком, а не точкой
-                dateClick: function(info) { showDayDetails(info.dateStr); }
+                dayMaxEvents: false, // Всегда показывать все события
+                dateClick: (info) => showDayDetails(info.dateStr),
+                eventClick: (info) => showDayDetails(info.event.startStr) // Теперь клик по имени работает!
             });
             calendar.render();
         });
@@ -84,10 +68,10 @@
             
             events.forEach(e => {
                 const item = document.createElement('div');
-                item.className = "flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5";
-                item.innerHTML = `<span class="font-medium text-sm text-gray-200">${e.title}</span>`;
+                item.className = "flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5 text-sm";
+                item.innerHTML = `<span>${e.title}</span>`;
                 if (String(e.extendedProps.user_id) === currentUserId) {
-                    item.innerHTML += `<button onclick="deleteWalk('${e.id}')" class="text-red-400 active:scale-90 transition">✕</button>`;
+                    item.innerHTML += `<button onclick="deleteWalk('${e.id}')" class="text-red-400 font-bold ml-2">✕</button>`;
                 }
                 list.appendChild(item);
             });
@@ -103,12 +87,9 @@
                 method: 'POST', 
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({user_id: user.id, user_name: user.first_name}) 
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.status === "error") {
-                    alert(data.message); // Вывод ошибки пользователю
-                } else {
+            }).then(res => res.json()).then(data => {
+                if(data.status === "error") alert(data.message);
+                else {
                     calendar.refetchEvents();
                     tg.HapticFeedback.notificationOccurred('success');
                 }
