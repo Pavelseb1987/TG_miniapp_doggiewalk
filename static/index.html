@@ -18,13 +18,16 @@
     </div>
 
     <!-- Модальное окно -->
-    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
-            <h2 id="modal-date" class="text-lg font-bold mb-4">Прогулки</h2>
-            <div id="modal-list" class="space-y-2 mb-4"></div>
-            <button onclick="closeModal()" class="w-full py-2 bg-gray-200 rounded-lg">Закрыть</button>
-        </div>
+<div id="modal" class="fixed inset-0 bg-gray-900 bg-opacity-70 z-[1000] hidden flex items-center justify-center p-4 pointer-events-none">
+    <!-- Добавлен pointer-events-auto на само окно, чтобы клики работали -->
+    <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl relative pointer-events-auto">
+        <h2 id="modal-date" class="text-lg font-bold mb-4 text-center">Прогулки</h2>
+        <div id="modal-list" class="space-y-2 mb-4 max-h-60 overflow-y-auto"></div>
+        <button onclick="closeModal()" class="w-full py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-xl transition">
+            Закрыть
+        </button>
     </div>
+</div>
 
     <script>
         const tg = window.Telegram.WebApp;
