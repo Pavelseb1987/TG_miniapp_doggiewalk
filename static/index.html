@@ -7,46 +7,54 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
     <style>
-        /* Темная тема Telegram */
-        body { background-color: #0f0f0f; color: white; }
+        /* Стиль фона "Тёмный Telegram" */
+        body { background-color: #17212b; color: white; }
         
-        /* Стеклянный эффект */
+        /* Эффект стекла */
         .glass {
-            background: rgba(30, 30, 30, 0.7);
+            background: rgba(35, 47, 62, 0.7);
             backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
         }
 
-        /* Интерактивный календарь (эффект нажатия) */
-        .fc-daygrid-day { transition: background 0.2s; }
-        .fc-daygrid-day:active { background: rgba(255,255,255,0.1) !important; }
+        /* Интерактив календаря */
+        .fc-daygrid-day { 
+            cursor: pointer !important; 
+            transition: background 0.2s ease; 
+        }
+        .fc-daygrid-day:hover { 
+            background-color: rgba(255, 255, 255, 0.08) !important; 
+        }
+        .fc-daygrid-day:active { 
+            background-color: rgba(255, 255, 255, 0.15) !important; 
+        }
         
-        /* Цвета календаря для темной темы */
-        .fc { color: white; }
-        .fc .fc-toolbar-title { color: white; }
-        .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.05); }
-        .fc .fc-daygrid-day-number { color: #aaa; }
+        /* Настройка цветов календаря для темной темы */
+        .fc { color: #fff; }
+        .fc .fc-toolbar-title { color: #fff; font-size: 1.1rem; }
+        .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.03) !important; }
+        .fc .fc-daygrid-day-number { color: #708499; }
     </style>
 </head>
 <body class="p-4 min-h-screen">
     <div class="max-w-md mx-auto">
-        <h1 class="text-2xl font-bold mb-6 text-center tracking-tight">Прогулки 🐕</h1>
+        <h1 class="text-2xl font-bold mb-6 text-center opacity-90">Прогулки 🐕</h1>
         
         <div id='calendar' class="glass p-4 rounded-3xl shadow-xl"></div>
 
         <button onclick="checkIn()" 
-                class="mt-6 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-95 active:opacity-70 transition-all text-white"
-                style="background-color: var(--tg-theme-button-color, #2481cc);">
+                class="mt-6 w-full py-4 rounded-2xl font-bold shadow-lg active:scale-[0.98] transition-all text-white"
+                style="background-color: var(--tg-theme-button-color, #5288c1);">
             Я погулял!
         </button>
     </div>
 
-    <!-- Темное модальное окно -->
-    <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="glass w-full max-w-sm p-6 rounded-3xl shadow-2xl border border-white/10">
-            <h2 id="modal-date" class="text-lg font-bold mb-4 text-center text-white">Детали</h2>
+    <!-- Модальное окно -->
+    <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div class="glass w-full max-w-sm p-6 rounded-3xl shadow-2xl border border-white/5">
+            <h2 id="modal-date" class="text-lg font-bold mb-4 text-center">Детали</h2>
             <div id="modal-list" class="space-y-3 mb-6"></div>
-            <button onclick="closeModal()" class="w-full py-3 bg-white/10 text-white font-bold rounded-2xl active:opacity-70 transition">Закрыть</button>
+            <button onclick="closeModal()" class="w-full py-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-2xl active:scale-[0.98] transition">Закрыть</button>
         </div>
     </div>
 
@@ -82,6 +90,7 @@
                 }
                 list.appendChild(item);
             });
+            document.getElementById('modal-date').innerText = date;
             document.getElementById('modal').classList.remove('hidden');
         }
 
