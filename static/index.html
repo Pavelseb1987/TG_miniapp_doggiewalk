@@ -6,69 +6,53 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
-    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/locales/ru.global.min.js'></script>
     <style>
         body { background-color: #17212b; color: white; height: 100vh; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
         .glass { background: rgba(35, 47, 62, 0.7); backdrop-filter: blur(15px); }
-        
         .fc { height: 100% !important; }
-        .fc-daygrid-day { cursor: pointer !important; transition: background 0.2s ease; }
-        .fc-daygrid-day:hover { background-color: rgba(255, 255, 255, 0.08) !important; }
+        .fc-daygrid-day { cursor: pointer !important; }
         .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.02) !important; }
-        .fc-theme-standard .fc-scrollgrid { border: none !important; }
         .fc-scroller { overflow: hidden !important; }
-        .fc .fc-daygrid-body { height: 100%; }
-        
-        .fc-event { font-size: 0.65rem !important; margin: 1px !important; cursor: pointer; }
-        .fc-daygrid-day-number { font-size: 0.7rem; color: #708499; }
+        .fc-event { font-size: 0.65rem !important; cursor: pointer; }
     </style>
 </head>
 <body class="p-3">
     <div class="flex flex-col h-full w-full max-w-md mx-auto">
         <h1 class="text-lg font-bold mb-3 text-center opacity-80 shrink-0">Прогулки 🐕</h1>
-        
-        <!-- Календарь растягивается -->
         <div id='calendar' class="glass p-2 rounded-3xl shadow-xl flex-grow overflow-hidden mb-4"></div>
-
-        <!-- Кнопки в потоке документа, чтобы не уезжали -->
-        <div class="shrink-0">
-            <button onclick="checkIn()" 
-                    class="w-full py-4 rounded-2xl font-bold transition-all text-white active:scale-[0.98]"
-                    style="background-color: var(--tg-theme-button-color, #5288c1);">
-                Я погулял!
-            </button>
-            <button onclick="tg.close()" class="w-full py-3 mt-2 font-medium text-red-400 active:scale-[0.98] transition-all">
-                Закрыть
-            </button>
-        </div>
     </div>
 
+    <!-- Модальное окно -->
     <div id="modal" class="fixed inset-0 z-[1000] hidden flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
         <div class="glass w-full max-w-sm p-5 rounded-3xl shadow-2xl border border-white/5">
-            <h2 id="modal-date" class="text-md font-bold mb-4 text-center text-white">Детали</h2>
-            <div id="modal-list" class="space-y-2 mb-4"></div>
-            <button onclick="closeModal()" class="w-full py-3 bg-white/5 text-white font-bold rounded-2xl active:scale-[0.98] transition">Закрыть</button>
+            <h2 id="modal-date" class="text-md font-bold mb-4 text-center text-white"></h2>
+            
+            <div id="modal-list" class="space-y-2 mb-4 max-h-40 overflow-y-auto"></div>
+            
+            <div class="mt-6 pt-4 border-t border-white/10">
+                <p class="text-xs mb-2 opacity-50">Добавить новую прогулку:</p>
+                <div class="flex gap-2">
+                    <input type="date" id="dateInput" class="bg-white/10 rounded-xl p-2 w-full text-sm">
+                    <input type="time" id="timeInput" class="bg-white/10 rounded-xl p-2 w-24 text-sm">
+                </div>
+                <button onclick="addWalk()" class="w-full mt-3 py-3 bg-[#5288c1] font-bold rounded-2xl active:scale-[0.98]">Добавить</button>
+            </div>
+            <button onclick="closeModal()" class="w-full py-2 mt-2 text-red-400 font-medium">Закрыть</button>
         </div>
     </div>
 
     <script>
         const tg = window.Telegram.WebApp;
-        tg.expand(); // Принудительное раскрытие на весь экран
+        tg.expand();
         tg.ready();
-        
         let calendar;
         const currentUserId = String(tg.initDataUnsafe.user?.id || "test_user");
 
         document.addEventListener('DOMContentLoaded', () => {
             calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
-                locale: 'ru',
-                firstDay: 1,
-                titleFormat: { year: 'numeric', month: 'long' },
                 initialView: 'dayGridMonth',
                 events: '/walks',
                 height: '100%',
-                dayMaxEvents: false,
-                headerToolbar: { left: 'prev', center: 'title', right: 'next' },
                 dateClick: (info) => showDayDetails(info.dateStr),
                 eventClick: (info) => showDayDetails(info.event.startStr)
             });
@@ -76,47 +60,46 @@
         });
 
         function showDayDetails(dateStr) {
+            document.getElementById('dateInput').value = dateStr;
+            document.getElementById('timeInput').value = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
             const events = calendar.getEvents().filter(e => e.startStr === dateStr);
             const list = document.getElementById('modal-list');
-            const d = new Date(dateStr + 'T00:00:00');
-            const dateFormatted = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace('Г.', 'г.').replace('Г', 'г');
+            list.innerHTML = events.length ? '' : '<p class="text-center opacity-50 text-sm">Прогулок нет</p>';
             
-            list.innerHTML = events.length ? '' : '<p class="text-center opacity-50">Прогулок не было</p>';
             events.forEach(e => {
                 const item = document.createElement('div');
-                item.className = "flex justify-between items-center p-3 bg-white/5 rounded-xl border border-white/5 text-sm";
+                item.className = "flex justify-between items-center p-2 bg-white/5 rounded-lg text-sm";
                 item.innerHTML = `<span>${e.title}</span>`;
                 if (String(e.extendedProps.user_id) === currentUserId) {
                     item.innerHTML += `<button onclick="deleteWalk('${e.id}')" class="text-red-400 font-bold ml-2">✕</button>`;
                 }
                 list.appendChild(item);
             });
-            document.getElementById('modal-date').innerText = dateFormatted;
+            document.getElementById('modal-date').innerText = dateStr;
             document.getElementById('modal').classList.remove('hidden');
         }
 
         function closeModal() { document.getElementById('modal').classList.add('hidden'); }
 
-        function checkIn() {
+        function addWalk() {
+            const date = document.getElementById('dateInput').value;
+            const time = document.getElementById('timeInput').value;
             const user = tg.initDataUnsafe.user || {id: "123", first_name: "Я"};
+            
             fetch('/checkin', { 
                 method: 'POST', 
                 headers: {'Content-Type': 'application/json'}, 
-                body: JSON.stringify({user_id: user.id, user_name: user.first_name}) 
+                body: JSON.stringify({user_id: user.id, user_name: user.first_name, date, time}) 
             })
-            .then(res => res.json())
-            .then(data => {
+            .then(res => res.json()).then(data => {
                 if(data.status === "error") alert(data.message);
-                else { calendar.refetchEvents(); tg.HapticFeedback.notificationOccurred('success'); }
+                else { calendar.refetchEvents(); closeModal(); }
             });
         }
 
         function deleteWalk(id) {
-            fetch('/delete-walk', { 
-                method: 'POST', 
-                headers: {'Content-Type': 'application/json'}, 
-                body: JSON.stringify({id: id}) 
-            })
+            fetch('/delete-walk', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: id}) })
             .then(() => { calendar.refetchEvents(); closeModal(); });
         }
     </script>
